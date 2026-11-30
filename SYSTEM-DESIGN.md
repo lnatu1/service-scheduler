@@ -158,7 +158,28 @@ simultaneously.
 
 ---
 
-## 8. Assumptions (ambiguous requirements resolved)
+## 8. Deployment (Docker & CI)
+
+The repository ships a production-oriented packaging story:
+
+- **`Dockerfile`** — multi-stage build (`deps` → `test` → `runtime`), a
+  **non-root** `app` user, and a `/health`-based `HEALTHCHECK`.
+- **`docker-compose.yml`** — the API alongside **PostgreSQL 16** with a
+  persistent volume, a `pg_isready` healthcheck, and `depends_on` gating so the
+  app never starts before the database is ready.
+- **`AUTO_SEED`** — idempotent reference-data seeding on first start (off by
+  default; enabled in Compose for the demo).
+- **`.github/workflows/ci.yml`** — runs the test suite on Python 3.11 and 3.12
+  on every push/PR.
+
+**Migration path (documented, not yet applied):** the schema is created with
+`Base.metadata.create_all` on startup, which is fine for a self-contained demo.
+A production rollout would replace this with **Alembic** migrations to version
+and review schema changes and enable rollbacks.
+
+---
+
+## 9. Assumptions (ambiguous requirements resolved)
 
 1. Times are UTC; input may be offset or not, output is always `Z`-suffixed UTC.
 2. Appointment windows are half-open `[start, end)`.
@@ -171,7 +192,7 @@ simultaneously.
 
 ---
 
-## 9. How GenAI assisted the design phase
+## 10. How GenAI assisted the design phase
 
 I used **Claude Code** as a design collaborator. My workflow was:
 

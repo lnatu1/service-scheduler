@@ -38,10 +38,11 @@ interactive **OpenAPI / Swagger UI**, **cURL examples**, and an executable
 | Concern | Choice | Why |
 |---|---|---|
 | API framework | **FastAPI** | Async-capable, Pydantic validation, auto OpenAPI/Swagger |
-| Persistence | **SQLAlchemy 2 + SQLite** | Zero-setup relational DB; swap DSN for PostgreSQL in prod |
+| Persistence | **SQLAlchemy 2 + SQLite / PostgreSQL** | Zero-setup SQLite for dev; PostgreSQL via Docker Compose for prod |
 | Validation | **Pydantic v2** | Request/response contract, serialization |
 | Tests | **pytest + httpx** | Fast, readable unit + integration tests |
 | Language | **Python 3.11** | Expressive, quick to reason about, first-class typing |
+| Packaging | **Docker + Compose** | Multi-stage non-root image, Postgres sidecar, healthchecks |
 
 See [`SYSTEM-DESIGN.md`](SYSTEM-DESIGN.md) for the full rationale.
 
@@ -71,6 +72,29 @@ Then open:
 - **Interactive docs / mock client:** http://127.0.0.1:8000/docs
 - **Raw OpenAPI contract:** http://127.0.0.1:8000/openapi.json
 - **Health:** http://127.0.0.1:8000/health
+
+---
+
+## Run with Docker (PostgreSQL)
+
+The production-ready path: a minimal **non-root** image backed by **PostgreSQL
+16**, with healthchecks, structured logs, and a persistent data volume.
+
+```bash
+docker compose up --build -d
+```
+
+- **API + Swagger UI:** http://127.0.0.1:8000/docs
+- **Health:** http://127.0.0.1:8000/health
+- `docker compose logs -f app` — follow the structured JSON request logs
+- `docker compose down` — stop (add `-v` to also wipe the database volume)
+
+The `app` service auto-seeds reference data on first start (`AUTO_SEED=true`,
+idempotent). To run the test suite inside the image:
+
+```bash
+docker build --target test .
+```
 
 ---
 
@@ -176,6 +200,9 @@ app/
 tests/                  # unit + integration tests
 scripts/demo.py         # end-to-end demo
 docs/openapi.json       # committed API contract
+Dockerfile              # multi-stage, non-root image
+docker-compose.yml      # app + PostgreSQL 16
+.github/workflows/ci.yml
 ```
 
 ---

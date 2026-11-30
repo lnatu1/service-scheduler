@@ -23,6 +23,10 @@ logging.basicConfig(
 async def lifespan(_: FastAPI):
     # Create tables if missing (see README for the idempotent seed command).
     Base.metadata.create_all(bind=engine)
+    if settings.auto_seed:
+        from app.seed import seed
+
+        seed()
     yield
 
 
