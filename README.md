@@ -127,8 +127,9 @@ uvicorn app.main:app
 python scripts/demo.py
 ```
 
-The script walks through availability → book (`201`) → double-book conflict
-(`409`) → list → cancel → metrics.
+The script walks through availability → book (`201`) → book the same slot again
+(`201`, next free technician + bay) → a third time (`409`, no resources left) →
+list → cancel → metrics. Run it against a freshly seeded database.
 
 ---
 
@@ -169,7 +170,8 @@ curl -X POST http://127.0.0.1:8000/api/v1/appointments \
     "start_time": "2026-12-01T10:00:00Z"
   }'
 
-# Double-book the same slot -> 409
+# Run the same request twice more: the 2nd gets the other technician + bay,
+# the 3rd returns 409 (seed data has 2 oil-change technicians, 2 bays)
 curl -X POST http://127.0.0.1:8000/api/v1/appointments \
   -H "Content-Type: application/json" \
   -d '{"customer_id":1,"vehicle_id":1,"dealership_id":1,"service_type_id":1,"start_time":"2026-12-01T10:00:00Z"}'

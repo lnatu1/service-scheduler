@@ -5,7 +5,8 @@ Usage:
     uvicorn app.main:app        # start the server
     python scripts/demo.py      # in another terminal
 
-Illustrates the happy path, the availability conflict (409), and cancellation.
+Illustrates the happy path, resource assignment, the availability conflict
+(409), and cancellation. Expects a freshly seeded database.
 """
 from __future__ import annotations
 
@@ -58,12 +59,15 @@ def main() -> int:
                     "start_time": "2026-12-01T10:00:00Z"},
         ))
 
-        # 2. Book
+        # 2. Book: Central Motors has two oil-change technicians and two bays,
+        #    so the same slot can be booked twice, each time on different resources.
         first = c.post("/api/v1/appointments", json=payload)
-        show("Book first appointment", first)
+        show("Book #1 (first technician + bay)", first)
+        show("Book #2 same slot (next free technician + bay)",
+             c.post("/api/v1/appointments", json=payload))
 
-        # 3. Conflicting double-book -> 409
-        show("Conflict (same slot)", c.post("/api/v1/appointments", json=payload))
+        # 3. Third request for the same slot: no resources left -> 409
+        show("Book #3 same slot (conflict)", c.post("/api/v1/appointments", json=payload))
 
         # 4. List
         show("List appointments", c.get("/api/v1/appointments"))
